@@ -81,6 +81,18 @@ body:not(.adm) .ao{display:none!important}
 #pf{display:none}
 @media print{body>*:not(#pf){display:none!important}#pf{display:block;color:#000;font-family:'IBM Plex Sans',sans-serif}#pf *{color:#000!important}#pf dl{grid-template-columns:200px 1fr}#pf dd{text-align:left}#pf .pg{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pf img{max-width:100%}}
 @media(max-width:600px){main,header,nav{padding-left:12px;padding-right:12px}.fg{grid-template-columns:1fr}#vp{height:60vh}}
+.rg{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px}.w2{grid-column:1/-1}
+.ins{background:var(--pn);border:1px solid var(--ln);border-left:3px solid var(--ac);border-radius:8px;padding:10px 16px;margin:0 0 12px;list-style:none}.ins li{padding:3px 0}
+.br2{display:grid;grid-template-columns:120px 1fr 30px;gap:8px;align-items:center;font-size:12px;margin:3px 0}.br2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.br2 em{font-style:normal;color:var(--mu);text-align:right}
+.br2>b{height:10px;border-radius:5px;background:var(--c);width:var(--w);min-width:3px}
+.stk{display:flex;height:18px;border-radius:4px;overflow:hidden;min-width:10px}.stk b{font-size:11px;color:#000;text-align:center;line-height:18px;font-weight:600}
+.lg2{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--mu);margin-top:8px}.lg2 i,.dn i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.dn{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.dn>div{width:120px;height:120px;border-radius:50%;display:grid;place-items:center}
+.dn>div span{width:76px;height:76px;border-radius:50%;background:var(--pn);display:grid;place-items:center;font-size:20px;font-weight:600}
+.dn ul{margin:0;padding:0;list-style:none;font-size:12px}.dn li{padding:1px 0}.dn li b{margin-left:4px}
+.ht{border-collapse:collapse;width:100%;font-size:12px}.ht th,.ht td{border:1px solid var(--ln);padding:6px 8px;text-align:center}.ht th{color:var(--mu);font-weight:500}.ht tr th:first-child{text-align:left}
+.cl{display:flex;gap:8px;align-items:flex-end;height:150px;overflow-x:auto;padding-top:6px}.cl div{flex:1;min-width:34px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px}
+.cl b{width:70%;background:var(--ac);border-radius:4px 4px 0 0;min-height:3px}.cl small{color:var(--mu)}
 </style>
 </head>
 <body>
@@ -88,7 +100,7 @@ body:not(.adm) .ao{display:none!important}
   <div><h1>Sistema de Inspección Estructural – Uninorte</h1><p>Inspección y diagnóstico visual de estructuras de concreto reforzado</p></div>
   <div class="hr"><span><i class="dot" id="dot"></i><span id="cs">Firebase sin configurar</span></span><span id="us"></span></div>
 </header>
-<nav><button class="tab on" data-t="fichas">Fichas técnicas</button><button class="tab" data-t="mapa">Mapa interactivo</button></nav>
+<nav><button class="tab on" data-t="fichas">Fichas técnicas</button><button class="tab" data-t="mapa">Mapa interactivo</button><button class="tab" data-t="res">Resumen y análisis</button></nav>
 <main>
   <div class="warn" id="warn" hidden>Firebase no está configurado: completa <b>firebaseConfig</b> en el código.</div>
   <section id="t-fichas">
@@ -104,6 +116,7 @@ body:not(.adm) .ao{display:none!important}
     <div id="mw"><div class="zc"><button class="btn" id="zi" aria-label="Acercar">+</button><button class="btn" id="zo" aria-label="Alejar">−</button><button class="btn" id="zr" aria-label="Restablecer vista">⟲</button><button class="btn" id="zf" aria-label="Pantalla completa">⛶</button></div>
       <div id="vp"><div id="mp"></div></div></div>
   </section>
+  <section id="t-res" hidden><div id="rs"></div></section>
 </main>
 <footer>Autores: Anderson Contreras, Yusset Bandera y Nikole Barrios. Universidad del Norte, Ingeniería Civil. Proyecto académico: Inspección y diagnóstico visual de estructuras de concreto reforzado – UNINORTE.<br>Herramienta de registro y apoyo al diagnóstico visual; sus resultados no constituyen una certificación de seguridad estructural.</footer>
 <div class="brand" aria-hidden="true">AJXSOFTWARE</div>
@@ -212,7 +225,7 @@ function stats(){
 }
 const rows=f=>[['Fecha de inspección',fmt(f.fecha)],['Bloque',f.bloque],['Material',mat(f)],['Elemento afectado',f.elemento],['Ubicación',f.ubicacion],['Tipología',(f.tipologia||[]).join(', ')],['Extensión',f.extension!=null&&f.extension!==''?`${f.extension} ${(f.unidad||'').toLowerCase()}`:''],['Severidad',f.severidad]].map(([l,v])=>`<dt>${l}</dt><dd>${esc(v||'No registrado')}</dd>`).join('')+`<dt>Nivel de riesgo</dt><dd>${rk(f.riesgo)}</dd>`;
 function renderF(){
-  stats();const l=vis();$('#cnt').textContent=`${l.length} de ${F.length} registros`;
+  stats();renderRes();const l=vis();$('#cnt').textContent=`${l.length} de ${F.length} registros`;
   $('#grid').innerHTML=l.length?l.map(f=>`<article class="card" data-id="${f.id}"><div class="ph" data-ph="${f.id}"></div><h3>${esc(f.codigo)}</h3><dl>${rows(f)}</dl><div class="act">${bt('eye','Ver','data-a="ver"')}${bt('pin','Mapa','data-a="loc"')}${bt('print','PDF','data-a="imp"')}${bt('edit','Editar','data-a="ed"','ao')}${bt('trash','Eliminar','data-a="del"','d ao')}</div></article>`).join('')
    :`<div class="empty" style="grid-column:1/-1">${F.length?'Ningún registro coincide con los filtros.':'Aún no hay fichas registradas.'}</div>`;
   document.querySelectorAll('[data-ph]').forEach(e=>io.observe(e));
@@ -335,8 +348,39 @@ function pinInfo(id){const p=P.find(x=>x.id===id),f=p&&F.find(x=>x.id===p.fichaI
 function loc(id){const p=P.find(x=>x.fichaId===id);if(!p)return alert('Esta ficha aún no tiene un marcador en el mapa.');
   tab('mapa');if(!fitted)fit();V.k=Math.max(V.k,1);V.x=vp.clientWidth/2-p.x*M.w*V.k;V.y=vp.clientHeight/2-p.y*M.h*V.k;hl=p.id;apply();renderPins();setTimeout(()=>{hl=null;renderPins()},4000)}
 
+/* ===== 11. RESUMEN Y ANÁLISIS (gráficas calculadas solo con los registros existentes) ===== */
+const cnt=fn=>{const m={};F.forEach(f=>[].concat(fn(f)).forEach(v=>m[v]=(m[v]||0)+1));return m};
+const rcol=k=>RC[O.riesgo.indexOf(k)],scol=k=>['#84CC16','#F97316','#DC2626'][O.severidad.indexOf(k)];
+const hb=(t,m,col)=>{const e=Object.entries(m).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...e.map(x=>x[1]));return`<div class="sb"><h4>${t}</h4>${e.map(([k,v])=>`<div class="br2"><span title="${esc(k)}">${esc(k)}</span><b style="--w:${v/mx*100}%;--c:${col?col(k):'var(--ac)'}"></b><em>${v}</em></div>`).join('')||'<small>Sin datos</small>'}</div>`};
+const donut=(t,m,keys,col)=>{const tot=keys.reduce((a,k)=>a+(m[k]||0),0);let a=0;const g=keys.map(k=>{const s=a;a+=(m[k]||0)/(tot||1)*100;return`${col(k)} ${s}% ${a}%`}).join(',');
+  return`<div class="sb"><h4>${t}</h4><div class="dn"><div style="background:conic-gradient(${tot?g:'#2b3037 0 100%'})"><span>${tot}</span></div><ul>${keys.map(k=>`<li><i style="background:${col(k)}"></i>${esc(k)}<b>${m[k]||0}</b></li>`).join('')}</ul></div></div>`};
+function renderRes(){
+  const el=$('#rs');if(!el)return;
+  if(!F.length){el.innerHTML='<div class="empty">Aún no hay fichas para analizar.</div>';return}
+  const n=F.length,pc=v=>Math.round(v/n*100)+'%',m2=f=>(Number(f.extension)||0)*({Metros:1,'Centímetros':.01,Pulgadas:.0254}[f.unidad]||0);
+  const bl=cnt(f=>f.bloque),sv=cnt(f=>f.severidad),rs=cnt(f=>f.riesgo),tp=cnt(f=>f.tipologia||[]),en=cnt(f=>f.elemento),ub=cnt(f=>f.ubicacion),mt=cnt(f=>f.material||[]),fe=cnt(f=>(f.fecha||'').slice(0,7));
+  const grav=sv[O.severidad[2]]||0,alto=(rs.Alto||0)+(rs['Medio-alto']||0),sin=F.filter(f=>!P.some(p=>p.fichaId===f.id)).length,ext=F.reduce((a,f)=>a+m2(f),0);
+  const B=O.bloque.map(b=>{const l=F.filter(f=>f.bloque===b);return{b,l,n:l.length,g:l.filter(f=>f.severidad===O.severidad[2]).length,a:l.filter(f=>['Alto','Medio-alto'].includes(f.riesgo)).length,m:l.reduce((a,f)=>a+m2(f),0),i:l.length?l.reduce((a,f)=>a+O.riesgo.indexOf(f.riesgo)+1,0)/l.length:0}}).filter(x=>x.n);
+  const top=m=>Object.entries(m).sort((a,b)=>b[1]-a[1])[0]||['—',0],tb=top(bl),tt=top(tp),te=top(en),tu=top(ub),cr=B.slice().sort((a,b)=>b.i-a.i)[0];
+  const kp=[[n,'Daños registrados'],[B.length,'Bloques con daños'],[pc(grav),'Severidad grave'],[pc(alto),'Riesgo alto y medio-alto'],[ext.toFixed(1)+' m','Extensión acumulada'],[sin,'Fichas sin ubicar en el mapa']];
+  const mx=Math.max(...B.map(x=>x.n));
+  const stk=(t,key,keys,col)=>`<div class="sb"><h4>${t}</h4>${B.map(x=>`<div class="br2"><span>${esc(x.b)}</span><div class="stk" style="width:${x.n/mx*100}%">${keys.map(k=>{const v=x.l.filter(f=>f[key]===k).length;return v?`<b style="flex:${v};background:${col(k)}" title="${k}: ${v}">${v}</b>`:''}).join('')}</div><em>${x.n}</em></div>`).join('')}<div class="lg2">${keys.map(k=>`<span><i style="background:${col(k)}"></i>${k}</span>`).join('')}</div></div>`;
+  const cell=(t,x)=>x.l.filter(f=>(f.tipologia||[]).includes(t)).length,tl=O.tipologia.filter(t=>tp[t]),hm=Math.max(1,...tl.flatMap(t=>B.map(x=>cell(t,x))));
+  const ms=Object.entries(fe).filter(([k])=>k).sort(),mm=Math.max(1,...ms.map(x=>x[1]));
+  el.innerHTML=`<div class="kp">${kp.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+  <ul class="ins"><li>El bloque con más daños es <b>${esc(tb[0])}</b>: ${tb[1]} de ${n} (${pc(tb[1])}).</li><li>El bloque con mayor nivel de riesgo promedio es <b>${esc(cr.b)}</b> (${cr.i.toFixed(1)} de 5).</li><li>La tipología más frecuente es <b>${esc(tt[0])}</b> (${tt[1]} apariciones), el elemento más afectado es <b>${esc(te[0])}</b> y la ubicación con más daños es <b>${esc(tu[0])}</b>.</li><li>${pc(grav)} de los daños son graves y ${pc(alto)} tiene riesgo alto o medio-alto.</li></ul>
+  <div class="rg">
+  <div class="sb w2"><h4>Estado por bloque, ordenado por riesgo promedio</h4><div style="overflow-x:auto"><table class="ht"><tr><th>Bloque</th><th>Daños</th><th>Graves</th><th>Riesgo alto y medio-alto</th><th>Extensión (m)</th><th>Riesgo promedio</th></tr>${B.slice().sort((a,b)=>b.i-a.i).map(x=>`<tr><th>${esc(x.b)}</th><td>${x.n}</td><td>${x.g}</td><td>${x.a}</td><td>${x.m.toFixed(1)}</td><td><span class="bd" style="--c:${RC[Math.max(0,Math.min(4,Math.round(x.i)-1))]}">${x.i.toFixed(1)} / 5</span></td></tr>`).join('')}</table></div></div>
+  ${stk('Nivel de riesgo por bloque','riesgo',O.riesgo,rcol)}${stk('Severidad por bloque','severidad',O.severidad,scol)}
+  ${donut('Distribución por nivel de riesgo',rs,O.riesgo,rcol)}${donut('Distribución por severidad',sv,O.severidad,scol)}
+  ${hb('Tipologías de daño más frecuentes',tp)}${hb('Elementos afectados',en)}${hb('Ubicaciones con más daños',ub)}${hb('Materiales involucrados',mt)}
+  <div class="sb w2"><h4>Mapa de calor: tipología por bloque</h4><div style="overflow-x:auto"><table class="ht"><tr><th></th>${B.map(x=>`<th>${esc(x.b)}</th>`).join('')}</tr>${tl.map(t=>`<tr><th>${esc(t)}</th>${B.map(x=>{const v=cell(t,x);return`<td style="background:rgba(91,164,230,${v/hm*.85})">${v||''}</td>`}).join('')}</tr>`).join('')}</table></div></div>
+  ${ms.length?`<div class="sb w2"><h4>Daños registrados por mes de inspección</h4><div class="cl">${ms.map(([k,v])=>`<div><span>${v}</span><b style="height:${v/mm*100}%"></b><small>${k.slice(5)}/${k.slice(2,4)}</small></div>`).join('')}</div></div>`:''}
+  </div>`;
+}
+
 /* ===== 10. PESTAÑAS ===== */
-function tab(n){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===n));$('#t-fichas').hidden=n!=='fichas';$('#t-mapa').hidden=n!=='mapa';if(n==='mapa'&&!fitted)fit()}
+function tab(n){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===n));$('#t-fichas').hidden=n!=='fichas';$('#t-mapa').hidden=n!=='mapa';$('#t-res').hidden=n!=='res';if(n==='mapa'&&!fitted)fit()}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>tab(t.dataset.t));
 renderF();renderMap();
 </script>
